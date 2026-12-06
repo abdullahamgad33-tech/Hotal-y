@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OperaFlow Cloud PMS | نظام إدارة الفنادق الأونلاين</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', 'Inter', sans-serif; }
+    html[lang="en"] body { font-family: 'Inter', 'Cairo', sans-serif; }
+    .room-tile { transition: transform 0.12s ease, box-shadow 0.12s ease; }
+    .room-tile:hover { transform: translateY(-2px); box-shadow: 0 8px 16px -4px rgba(15, 23, 42, 0.15); }
+    .rush-pulse { animation: pulseRush 1.4s infinite; }
+    @keyframes pulseRush { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Toast Box -->
+  <div id="toast-box" class="fixed bottom-5 left-4 right-4 sm:left-auto sm:right-5 sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ========================================================= -->
+  <!-- 1. PROTECTED DEPARTMENT LOGIN SCREEN                      -->
+  <!-- ========================================================= -->
+  <section id="login-screen" class="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white flex flex-col justify-between p-4 sm:p-6">
+    <div class="max-w-lg w-full mx-auto flex items-center justify-between pt-1">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-2xl bg-amber-400/15 border border-amber-300/40 text-amber-300 flex items-center justify-center font-extrabold text-sm">OF</div>
+        <div>
+          <div class="text-sm font-extrabold">OperaFlow Cloud PMS</div>
+          <div class="text-[11px] text-indigo-300 font-semibold" data-i18n="loginSub">300 غرفة • 5 أقسام • مزامنة سحابية أونلاين</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="openCloudModal()" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 text-xs font-extrabold cursor-pointer flex items-center gap-1.5">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+          <span data-i18n="cloudBtn">السحابة</span>
+        </button>
+        <button type="button" onclick="toggleLanguage()" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-extrabold border border-white/15 cursor-pointer">
+          🌐 <span id="login-lang-lbl">EN</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-lg w-full mx-auto my-auto py-6">
+      <div class="bg-white text-slate-900 rounded-3xl shadow-2xl border border-slate-200 p-6 sm:p-7 space-y-5">
+        <div class="text-center space-y-1">
+          <div class="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-700 flex items-center justify-center mx-auto">
+            <i data-lucide="shield-check" class="w-7 h-7"></i>
+          </div>
+          <h1 class="text-xl font-extrabold text-slate-900" data-i18n="loginTitle">تسجيل دخول الموظفين</h1>
+          <p class="text-xs text-slate-500" data-i18n="loginDesc">أدخل اسم المستخدم وكلمة المرور للوصول إلى شاشة قسمك</p>
+        </div>
+
+        <div id="login-error" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold text-center"></div>
+
+        <form onsubmit="handleLogin(event)" class="space-y-4">
+          <div>
+            <label for="inp-user" class="block text-xs font-extrabold text-slate-700 mb-1" data-i18n="userLbl">اسم المستخدم (Username)</label>
+            <input type="text" id="inp-user" required autocomplete="username" class="w-full rounded-xl border-2 border-slate-300 focus:border-indigo-600 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-bold focus:outline-none" placeholder="reception / housekeeping / maintenance / fnb / gm" />
+          </div>
+          <div>
+            <label for="inp-pass" class="block text-xs font-extrabold text-slate-700 mb-1" data-i18n="passLbl">كلمة المرور (Password)</label>
+            <input type="password" id="inp-pass" required autocomplete="current-password" class="w-full rounded-xl border-2 border-slate-300 focus:border-indigo-600 bg-slate-50 focus:bg-white px-3.5 py-2.5 text-sm font-bold focus:outline-none" placeholder="••••" />
+          </div>
+          <button type="submit" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-lg shadow-indigo-600/25 transition cursor-pointer" data-i18n="signInBtn">
+            دخول إلى النظام
+          </button>
+        </form>
+
+        <div class="pt-3 border-t border-slate-100 space-y-2">
+          <div class="text-[11px] font-extrabold text-slate-500" data-i18n="quickFillLbl">بيانات الدخول (تعبئة سريعة):</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[11px] font-mono font-bold">
+            <button type="button" onclick="fillLogin('reception','1111')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-slate-700 text-start cursor-pointer">reception / 1111</button>
+            <button type="button" onclick="fillLogin('housekeeping','2222')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 text-start cursor-pointer">housekeeping / 2222</button>
+            <button type="button" onclick="fillLogin('maintenance','3333')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-amber-50 text-slate-700 text-start cursor-pointer">maintenance / 3333</button>
+            <button type="button" onclick="fillLogin('fnb','4444')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-purple-50 text-slate-700 text-start cursor-pointer">fnb / 4444</button>
+            <button type="button" onclick="fillLogin('gm','0000')" class="col-span-2 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 text-start cursor-pointer">gm / 0000 (General Manager)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-lg w-full mx-auto text-center text-[11px] text-indigo-300/80 pb-1">
+      OperaFlow Cloud PMS • Online Firebase RTDB + Cross-Tab Sync
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- 2. MAIN STAFF PMS WORKSPACE                               -->
+  <!-- ========================================================= -->
+  <div id="pms-workspace" class="hidden min-h-screen flex-col">
+
+    <!-- Top Header -->
+    <header class="bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 text-white sticky top-0 z-30 shadow-lg border-b border-indigo-900/50">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-amber-400/15 border border-amber-300/40 text-amber-300 flex items-center justify-center font-extrabold text-sm">OF</div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm sm:text-base font-extrabold">OperaFlow Cloud PMS</span>
+              <span id="cloud-status-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-extrabold flex items-center gap-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="cloud-status-text">ONLINE CLOUD</span>
+              </span>
+            </div>
+            <div class="text-[11px] text-indigo-300 font-semibold" data-i18n="headerSub">300 غرفة • مزامنة لحظية بين الأجهزة والروابط</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="openCloudModal()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 text-xs font-extrabold cursor-pointer flex items-center gap-1.5">
+            <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+            <span data-i18n="cloudSyncBtn">ربط السحابة</span>
+          </button>
+
+          <span class="px-3 py-1.5 rounded-xl bg-white/10 text-xs font-extrabold">
+            <span id="hdr-user-lbl" class="text-amber-300 font-mono">reception</span>
+          </span>
+
+          <!-- GM Only Department Switcher -->
+          <div id="gm-switcher-box" class="hidden items-center gap-1.5 bg-white/10 px-2.5 py-1 rounded-xl border border-white/15">
+            <span class="text-[11px] font-bold text-indigo-200" data-i18n="viewDeptLbl">القسم:</span>
+            <select id="gm-dept-select" onchange="switchGmView(this.value)" class="bg-slate-900 text-amber-300 text-xs font-extrabold rounded-lg px-2 py-1 border border-white/20 focus:outline-none cursor-pointer">
+              <option value="gm">General Manager</option>
+              <option value="reception">Reception</option>
+              <option value="housekeeping">Housekeeping</option>
+              <option value="maintenance">Maintenance</option>
+              <option value="fnb">F&amp;B</option>
+            </select>
+          </div>
+
+          <button type="button" onclick="toggleLanguage()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-extrabold border border-white/15 cursor-pointer">
+            🌐 <span id="app-lang-lbl">EN</span>
+          </button>
+
+          <button type="button" onclick="handleLogout()" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500 text-rose-200 hover:text-white text-xs font-extrabold border border-rose-400/30 cursor-pointer" data-i18n="logoutBtn">
+            خروج
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live Opera Cloud Counters Bar -->
+    <div class="bg-white border-b border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-900">VR: <span id="cnt-vr">0</span></span>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900">VD: <span id="cnt-vd">0</span></span>
+          <span class="px-2.5 py-1 rounded-lg bg-cyan-100 text-cyan-900">VC: <span id="cnt-vc">0</span></span>
+          <span class="px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900">OC: <span id="cnt-oc">0</span></span>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900">OD: <span id="cnt-od">0</span></span>
+          <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-white">OOO: <span id="cnt-ooo">0</span></span>
+          <span class="px-2.5 py-1 rounded-lg bg-zinc-700 text-white">OOS: <span id="cnt-oos">0</span></span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="px-2.5 py-1 rounded-lg bg-purple-100 text-purple-900">Due Out: <span id="cnt-dueout">0</span></span>
+          <span class="px-2.5 py-1 rounded-lg bg-orange-100 text-orange-900">Checked Out: <span id="cnt-checkedout">0</span></span>
+          <span class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-900">Arrivals: <span id="cnt-arrivals">0</span></span>
+          <span class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-900">⚡ RUSH: <span id="cnt-rush">0</span></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Workspace Body -->
+    <main class="max-w-7xl w-full mx-auto px-4 py-6 space-y-6 flex-1">
+
+      <!-- ===================================================== -->
+      <!-- GENERAL MANAGER EXECUTIVE DASHBOARD                   -->
+      <!-- ===================================================== -->
+      <section id="sec-gm" class="hidden space-y-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+            <div class="text-xs font-bold text-slate-500" data-i18n="gmOccLbl">نسبة الإشغال (Occupancy)</div>
+            <div class="text-3xl font-extrabold text-indigo-600 mt-1" id="gm-occ-val">0%</div>
+            <div class="text-xs text-slate-400 mt-1" id="gm-occ-sub">0 / 300 Rooms</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+            <div class="text-xs font-bold text-slate-500" data-i18n="gmRevLbl">إجمالي الإيرادات (Stay + F&amp;B + À la Carte)</div>
+            <div class="text-3xl font-extrabold text-emerald-600 mt-1" id="gm-rev-val">$0.00</div>
+            <div class="text-xs text-slate-400 mt-1" data-i18n="gmRevSub">Live Folio &amp; Bookings Total</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+            <div class="text-xs font-bold text-slate-500" data-i18n="gmHkLbl">طلبات الهاوس كيبنج ($0.00)</div>
+            <div class="text-3xl font-extrabold text-cyan-700 mt-1" id="gm-hk-val">0</div>
+            <div class="text-xs text-slate-400 mt-1">Complimentary Supplies &amp; Cleaning</div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-2xs">
+            <div class="text-xs font-bold text-slate-500" data-i18n="gmMaintLbl">بلاغات الصيانة المفتوحة</div>
+            <div class="text-3xl font-extrabold text-amber-600 mt-1" id="gm-maint-val">0</div>
+            <div class="text-xs text-slate-400 mt-1">Work Orders &amp; OOO/OOS</div>
+          </div>
+        </div>
+
+        <!-- GM À la Carte Restaurant Reservations -->
+        <div class="bg-purple-50/70 p-5 rounded-2xl border border-purple-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-extrabold text-base text-purple-950" data-i18n="gmRestTitle">🍽️ حجوزات مطاعم الآلا كارت (À la Carte Reservations)</h3>
+            <span id="gm-rest-badge" class="px-3 py-1 rounded-full bg-purple-700 text-white text-xs font-extrabold">0</span>
+          </div>
+          <div id="gm-rest-table" class="overflow-x-auto bg-white rounded-xl border border-purple-200"></div>
+        </div>
+
+        <!-- GM Unified Orders Table -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-extrabold text-base text-slate-900" data-i18n="gmOrdersTitle">تجميع كافة الطلبات والأوردرات عبر الأقسام</h3>
+            <div class="flex flex-wrap gap-1.5 text-xs font-extrabold">
+              <button type="button" onclick="setGmFilter('ALL')" data-gmf="ALL" class="gmf-btn px-3 py-1.5 rounded-xl bg-slate-900 text-white cursor-pointer">ALL</button>
+              <button type="button" onclick="setGmFilter('HK')" data-gmf="HK" class="gmf-btn px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-900 cursor-pointer">Housekeeping ($0)</button>
+              <button type="button" onclick="setGmFilter('FNB')" data-gmf="FNB" class="gmf-btn px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 cursor-pointer">F&amp;B / VIP</button>
+              <button type="button" onclick="setGmFilter('ALACARTE')" data-gmf="ALACARTE" class="gmf-btn px-3 py-1.5 rounded-xl bg-purple-100 text-purple-900 cursor-pointer">À la Carte</button>
+              <button type="button" onclick="setGmFilter('MAINT')" data-gmf="MAINT" class="gmf-btn px-3 py-1.5 rounded-xl bg-orange-100 text-orange-900 cursor-pointer">Maintenance</button>
+            </div>
+          </div>
+          <div id="gm-orders-table" class="overflow-x-auto"></div>
+        </div>
+
+        <!-- GM Wings Breakdown & Activity Log -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+            <h3 class="font-extrabold text-sm text-slate-900" data-i18n="gmWingsTitle">توزيع الأجنحة الستة (300 غرفة)</h3>
+            <div id="gm-wings-list" class="space-y-2"></div>
+          </div>
+          <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-3">
+            <h3 class="font-extrabold text-sm text-slate-900" data-i18n="gmLogTitle">سجل العمليات اللحظي</h3>
+            <div id="gm-logs-list" class="space-y-2 max-h-80 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- HOUSEKEEPING DEPARTMENT PANEL                         -->
+      <!-- ===================================================== -->
+      <section id="sec-housekeeping" class="hidden space-y-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-base text-slate-900" data-i18n="hkTitle">🧹 طلبات الهاوس كيبنج والمستلزمات المجانية ($0.00)</h3>
+              <p class="text-xs text-slate-500" data-i18n="hkSub">متابعة التوصيل (PENDING → DELIVERING → DELIVERED) وتنظيف الغرف</p>
+            </div>
+            <span id="hk-badge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-extrabold">0</span>
+          </div>
+          <div id="hk-orders-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- MAINTENANCE DEPARTMENT PANEL                          -->
+      <!-- ===================================================== -->
+      <section id="sec-maintenance" class="hidden space-y-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-base text-slate-900" data-i18n="maintTitle">🛠️ أوامر الصيانة وإدارة OOO / OOS</h3>
+              <p class="text-xs text-slate-500" data-i18n="maintSub">عند إتمام الإصلاح تتحول الغرفة تلقائياً إلى VD لفحص الهاوس كيبنج</p>
+            </div>
+            <button type="button" onclick="openMaintModal()" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold cursor-pointer" data-i18n="newMaintBtn">
+              + أمر صيانة جديد
+            </button>
+          </div>
+          <div id="maint-orders-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- F&B DEPARTMENT PANEL                                  -->
+      <!-- ===================================================== -->
+      <section id="sec-fnb" class="hidden space-y-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-base text-slate-900" data-i18n="fnbTitle">🍾 خدمة الغرف VIP وحجوزات مطاعم الآلا كارت</h3>
+              <p class="text-xs text-slate-500" data-i18n="fnbSub">الطلبات المدفوعة وحجوزات المطاعم الواردة من الريسبشن والنزلاء</p>
+            </div>
+            <button type="button" onclick="openFnbModal()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold cursor-pointer" data-i18n="newFnbBtn">
+              + إضافة طلب F&amp;B / VIP
+            </button>
+          </div>
+
+          <div class="bg-purple-50/70 p-4 rounded-2xl border border-purple-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold text-sm text-purple-950" data-i18n="fnbRestTitle">🍽️ حجوزات مطاعم الآلا كارت</h4>
+              <span id="fnb-rest-badge" class="px-2.5 py-0.5 rounded-full bg-purple-700 text-white text-xs font-extrabold">0</span>
+            </div>
+            <div id="fnb-rest-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+          </div>
+
+          <div id="fnb-orders-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- 300 ROOMS MATRIX (6 BLOCKS x 50 ROOMS)                -->
+      <!-- ===================================================== -->
+      <section class="bg-white p-5 rounded-2xl border border-slate-200 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div class="flex flex-wrap gap-1.5" id="wing-tabs"></div>
+          <div class="w-full lg:w-72">
+            <input type="text" id="room-search" oninput="renderRoomsGrid()" class="w-full rounded-xl border border-slate-300 bg-slate-50 focus:bg-white px-3.5 py-2 text-xs font-extrabold focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="بحث برقم الغرفة (1001 - 3150)..." data-i18n-placeholder="searchPh" />
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100" id="status-filters">
+          <button type="button" onclick="setStatusFilter('ALL')" data-sf="ALL" class="sf-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white cursor-pointer">ALL (300)</button>
+          <button type="button" onclick="setStatusFilter('VR')" data-sf="VR" class="sf-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 cursor-pointer">🟢 VR</button>
+          <button type="button" onclick="setStatusFilter('VD')" data-sf="VD" class="sf-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-50 text-rose-800 border border-rose-200 cursor-pointer">🔴 VD</button>
+          <button type="button" onclick="setStatusFilter('VC')" data-sf="VC" class="sf-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-cyan-50 text-cyan-800 border border-cyan-200 cursor-pointer">🔵 VC</button>
+          <button type="button" onclick="setStatusFilter('OD')" data-sf="OD" class="sf-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 cursor-pointer">🟠 OD</button>
+          <button type="button" onclick="setStatusFilter('OC')" data-sf="OC" class="sf-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 cursor-pointer">🏠 OC</button>
+          <button type="button" onclick="setStatusFilter('OOO_OOS')" data-sf="OOO_OOS" class="sf-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-white cursor-pointer">🛠️ OOO / OOS</button>
+          <button type="button" onclick="setStatusFilter('DUE_OUT')" data-sf="DUE_OUT" class="sf-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200 cursor-pointer">🧳 Due Out</button>
+          <button type="button" onclick="setStatusFilter('CHECKED_OUT')" data-sf="CHECKED_OUT" class="sf-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-orange-50 text-orange-800 border border-orange-200 cursor-pointer">🚪 Checked Out</button>
+          <button type="button" onclick="setStatusFilter('ARRIVALS')" data-sf="ARRIVALS" class="sf-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 cursor-pointer">🛬 Arrivals</button>
+        </div>
+
+        <div class="flex items-center justify-between text-xs font-bold text-slate-500">
+          <div><span data-i18n="shownLbl">المعروض:</span> <b id="shown-count" class="text-slate-900">300</b></div>
+          <div data-i18n="tileTip">اضغط على أي غرفة للحجز أو إدارة الحالة</div>
+        </div>
+
+        <div id="rooms-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-10 gap-2.5"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: ROOM DETAILS, CHECK-IN, À LA CARTE & ACTIONS     -->
+  <!-- ========================================================= -->
+  <div id="room-modal" class="hidden fixed inset-0 z-40 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <div class="flex items-center gap-2">
+            <h3 id="rm-title" class="text-base font-extrabold">Room 1001</h3>
+            <span id="rm-pill" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-500 text-slate-950">VR</span>
+          </div>
+          <div id="rm-meta" class="text-xs text-slate-300 mt-0.5">Deluxe King • Wing 1A</div>
+        </div>
+        <button type="button" onclick="closeRoomModal()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center font-extrabold cursor-pointer">✕</button>
+      </div>
+
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto text-xs">
+        <!-- Smart Block Notice -->
+        <div id="rm-smart-block" class="hidden p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-900 space-y-2">
+          <div class="font-extrabold">⛔ Smart Block</div>
+          <div id="rm-smart-msg" class="font-semibold"></div>
+          <button type="button" onclick="prepareRoomToVR()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer">
+            ✨ تجهيز الغرفة كـ VR فوراً (Inspect &amp; Ready)
+          </button>
+        </div>
+
+        <!-- Check-In Form (VR Rooms) -->
+        <div id="rm-checkin-box" class="hidden p-4 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-3">
+          <div class="font-extrabold text-sm text-blue-950" data-i18n="ciHeader">حجز وتسكين نزيل جديد (Check-In &amp; QR)</div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1" data-i18n="guestNameLbl">اسم النزيل</label>
+            <input type="text" id="ci-guest" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold" placeholder="Ahmed Mansour / Sarah Ali" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1" data-i18n="ciStartLbl">موعد الدخول</label>
+              <input type="datetime-local" id="ci-start" oninput="updateStayPreview()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 font-bold" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1" data-i18n="ciEndLbl">موعد المغادرة</label>
+              <input type="datetime-local" id="ci-end" oninput="updateStayPreview()" class="w-full rounded-xl border border-slate-300 bg-white px-2.5 py-2 font-bold" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1" data-i18n="rateLbl">سعر الليلة ($)</label>
+              <input type="number" id="ci-rate" min="1" value="120" oninput="updateStayPreview()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-extrabold" />
+            </div>
+            <div class="bg-white rounded-xl p-2.5 border border-blue-200">
+              <div class="text-[10px] font-bold text-slate-500" data-i18n="stayTotLbl">المدة والإجمالي</div>
+              <div id="ci-preview" class="font-extrabold text-sm text-blue-900 mt-0.5">1 Night • $120.00</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-4">
+            <label class="flex items-center gap-1.5 font-bold text-blue-950 cursor-pointer">
+              <input type="checkbox" id="ci-dueout" class="rounded" />
+              <span>Due Out Today</span>
+            </label>
+            <label class="flex items-center gap-1.5 font-bold text-indigo-950 cursor-pointer">
+              <input type="checkbox" id="ci-arrival" class="rounded" />
+              <span>Arrival Today</span>
+            </label>
+          </div>
+          <button type="button" onclick="confirmCheckIn()" class="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm shadow-md cursor-pointer" data-i18n="confirmCiBtn">
+            ✅ تأكيد الحجز وإصدار QR Code
+          </button>
+        </div>
+
+        <!-- Occupied Room Folio, Extension, À la Carte & Check-Out -->
+        <div id="rm-occupied-box" class="hidden p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-extrabold text-sm text-indigo-950" id="rm-occ-guest">👤 Guest</span>
+            <span class="px-3 py-1 rounded-full bg-indigo-700 text-white font-extrabold" id="rm-occ-folio">$0.00</span>
+          </div>
+          <div id="rm-occ-window" class="text-[11px] font-bold text-slate-700"></div>
+
+          <div class="pt-2 border-t border-indigo-200 flex flex-wrap items-center gap-2">
+            <span class="font-bold text-indigo-950" data-i18n="extLbl">تمديد الإقامة:</span>
+            <button type="button" onclick="extendRoomStay(1, 0)" class="px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">+1 Night</button>
+            <button type="button" onclick="extendRoomStay(2, 0)" class="px-2.5 py-1.5 rounded-lg bg-indigo-200 text-indigo-950 font-bold cursor-pointer">+2 Nights</button>
+            <button type="button" onclick="extendRoomStay(0, 6)" class="px-2.5 py-1.5 rounded-lg bg-indigo-200 text-indigo-950 font-bold cursor-pointer">+6 Hours</button>
+          </div>
+
+          <!-- À la Carte Restaurant Reservation -->
+          <div class="pt-3 border-t border-indigo-200 space-y-2">
+            <div class="font-extrabold text-indigo-950" data-i18n="alcTitle">🍽️ حجز مطعم آلا كارت (À la Carte → F&amp;B &amp; GM):</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="alc-rest" class="rounded-xl border border-indigo-300 bg-white px-2.5 py-2 font-bold">
+                <option value="Le Jardin Steakhouse">Le Jardin Steakhouse</option>
+                <option value="Azure Seafood & Grill">Azure Seafood &amp; Grill</option>
+                <option value="Sakura Asian Lounge">Sakura Asian Lounge</option>
+                <option value="Bella Vista Italian">Bella Vista Italian</option>
+              </select>
+              <input type="datetime-local" id="alc-dt" class="rounded-xl border border-indigo-300 bg-white px-2.5 py-2 font-bold" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <input type="number" id="alc-guests" min="1" max="20" value="2" class="rounded-xl border border-indigo-300 bg-white px-2.5 py-2 font-bold" placeholder="Guests" />
+              <input type="number" id="alc-price" min="0" value="120" class="rounded-xl border border-indigo-300 bg-white px-2.5 py-2 font-bold" placeholder="Price ($)" />
+              <button type="button" onclick="bookAlaCarte()" class="rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-extrabold px-2 py-2 cursor-pointer">Book → F&amp;B</button>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-indigo-200 grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button type="button" onclick="openQrModal(activeRoomNum)" class="py-2.5 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold cursor-pointer">📱 عرض / نسخ QR Code</button>
+            <button type="button" onclick="checkoutRoom()" class="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold cursor-pointer">🧳 Check-Out (→ VD)</button>
+          </div>
+        </div>
+
+        <!-- Department Actions -->
+        <div id="rm-actions" class="space-y-2"></div>
+
+        <!-- Report Maintenance -->
+        <div id="rm-maint-form" class="hidden pt-3 border-t border-slate-200 space-y-2.5">
+          <div class="font-extrabold text-amber-900">إرسال بلاغ صيانة:</div>
+          <input type="text" id="rm-maint-txt" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-semibold" placeholder="وصف العطل..." />
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex gap-3">
+              <label class="flex items-center gap-1 font-bold cursor-pointer"><input type="checkbox" id="rm-set-ooo" /> OOO</label>
+              <label class="flex items-center gap-1 font-bold cursor-pointer"><input type="checkbox" id="rm-set-oos" /> OOS</label>
+            </div>
+            <button type="button" onclick="sendRoomMaint()" class="px-4 py-2 rounded-xl bg-amber-600 text-white font-extrabold cursor-pointer">إرسال للصيانة</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: QR CODE & GUEST PASS GENERATOR                   -->
+  <!-- ========================================================= -->
+  <div id="qr-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4 text-center">
+      <div class="flex items-center justify-between">
+        <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-900 text-xs font-extrabold">GUEST QR PASS</span>
+        <button type="button" onclick="closeQrModal()" class="w-8 h-8 rounded-xl bg-slate-100 font-extrabold cursor-pointer">✕</button>
+      </div>
+      <h3 id="qr-title" class="text-lg font-extrabold text-slate-900">Room 1001</h3>
+      <p id="qr-guest" class="text-xs font-bold text-slate-500">Guest</p>
+      <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col items-center gap-3">
+        <div id="qr-grid" class="w-36 h-36 rounded-2xl bg-white border-2 border-slate-900 p-2 grid grid-cols-7 gap-0.5"></div>
+        <div id="qr-code-str" class="font-mono text-sm font-extrabold text-indigo-900 bg-indigo-50 px-3 py-1 rounded-lg">QR-1001-GUEST</div>
+        <div id="qr-url-str" class="font-mono text-[11px] text-slate-600 break-all bg-white p-2 rounded-xl border border-slate-200 w-full"></div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs font-extrabold">
+        <button type="button" onclick="copyQrPass()" class="py-3 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">📋 نسخ كود / رابط QR</button>
+        <a id="qr-open-btn" href="guest_app.html" target="_blank" class="py-3 px-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 flex items-center justify-center">📱 فتح guest_app.html</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: CLOUD SYNC SETTINGS (FIREBASE RTDB)              -->
+  <!-- ========================================================= -->
+  <div id="cloud-modal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <i data-lucide="cloud" class="w-5 h-5 text-emerald-600"></i>
+          <span data-i18n="cloudModalTitle">إعداد المزامنة السحابية الأونلاين (Firebase RTDB)</span>
+        </h3>
+        <button type="button" onclick="document.getElementById('cloud-modal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-slate-100 font-extrabold cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed" data-i18n="cloudModalDesc">
+        النظام مهيأ مسبقاً للعمل أونلاين، ويمكنك أيضاً لصق رابط Firebase Realtime Database الخاص بك ليتم حفظ ومزامنة الـ 300 غرفة والطلبات وحجوزات المطاعم على كل الأجهزة والروابط.
+      </p>
+      <div class="space-y-2 text-xs">
+        <label class="block font-extrabold text-slate-700">Firebase Realtime Database URL</label>
+        <input type="url" id="cloud-url-input" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 font-mono font-bold text-slate-900" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs font-extrabold">
+        <button type="button" onclick="resetDefaultCloud()" class="px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer" data-i18n="resetCloudBtn">استعادة السحابة الافتراضية</button>
+        <button type="button" onclick="saveCloudConfig()" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer" data-i18n="saveCloudBtn">حفظ وتفعيل المزامنة الأونلاين</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: NEW MAINTENANCE ORDER                            -->
+  <!-- ========================================================= -->
+  <div id="maint-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">🛠️ New Work Order</h3>
+        <button type="button" onclick="document.getElementById('maint-modal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-slate-100 font-extrabold cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="submitNewMaint(event)" class="space-y-3 text-xs">
+        <input type="number" id="nm-room" min="1001" max="3150" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-extrabold" placeholder="Room Number (1001 - 3150)" />
+        <input type="text" id="nm-desc" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold" placeholder="Issue Description..." />
+        <select id="nm-prio" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold">
+          <option value="URGENT">URGENT</option>
+          <option value="NORMAL">NORMAL</option>
+        </select>
+        <div class="flex gap-4 font-bold">
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="nm-ooo" /> Set OOO</label>
+          <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="nm-oos" /> Set OOS</label>
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-600 text-white font-extrabold cursor-pointer">Save Work Order</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 5: NEW F&B / VIP ORDER                              -->
+  <!-- ========================================================= -->
+  <div id="fnb-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-2xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">🍾 New F&amp;B / VIP Order</h3>
+        <button type="button" onclick="document.getElementById('fnb-modal').classList.add('hidden')" class="w-8 h-8 rounded-xl bg-slate-100 font-extrabold cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="submitNewFnb(event)" class="space-y-3 text-xs">
+        <input type="number" id="nf-room" min="1001" max="3150" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-extrabold" placeholder="Room Number (1001 - 3150)" />
+        <select id="nf-preset" onchange="applyFnbPreset()" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-bold">
+          <option value="">-- Select VIP / F&amp;B Item --</option>
+          <option value="Fresh Fruit Basket|32">Fresh Fruit Basket ($32)</option>
+          <option value="Chilled Beer Pack|24">Chilled Beer Pack ($24)</option>
+          <option value="Premium Spirits / Alcohol|85">Premium Spirits / Alcohol ($85)</option>
+          <option value="Wine Bottle|56">Wine Bottle ($56)</option>
+          <option value="VIP Platter|48">VIP Platter ($48)</option>
+        </select>
+        <input type="text" id="nf-item" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold" placeholder="Item Name" />
+        <div class="grid grid-cols-2 gap-2">
+          <input type="number" id="nf-qty" min="1" value="1" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-extrabold" placeholder="Qty" />
+          <input type="number" id="nf-price" min="1" value="35" required class="w-full rounded-xl border border-slate-300 px-3 py-2 font-extrabold" placeholder="Price ($)" />
+        </div>
+        <button type="submit" class="w-full py-3 rounded-xl bg-amber-500 text-slate-950 font-extrabold cursor-pointer">Add to Room Folio &amp; F&amp;B</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- JAVASCRIPT LOGIC & FIREBASE RTDB ONLINE SYNC              -->
+  <!-- ========================================================= -->
+  <script>
+    const DEFAULT_CLOUD_URL = 'https://operaflow-cloud-demo-default-rtdb.firebaseio.com';
+    const CLOUD_NODE = 'operaflow_pms_v1';
+
+    const STAFF_ACCOUNTS = {
+      reception:    { pass: '1111', dept: 'reception' },
+      housekeeping: { pass: '2222', dept: 'housekeeping' },
+      maintenance:  { pass: '3333', dept: 'maintenance' },
+      fnb:          { pass: '4444', dept: 'fnb' },
+      gm:           { pass: '0000', dept: 'gm' }
+    };
+
+    const KEYS = {
+      cloudUrl: 'operaflow_cloud_url_v1',
+      pms: 'operaflow_pms_v1',
+      rooms: 'operaflow_rooms_v1',
+      orders: 'operaflow_orders_v1',
+      shared: 'operaflow_shared_orders_v1',
+      gmFeed: 'operaflow_gm_feed_v1',
+      alaCarte: 'operaflow_restaurant_bookings_v1',
+      logs: 'operaflow_logs_v1'
+    };
+
+    const WINGS = [
+      { id: '1001-1050', start: 1001, end: 1050, ar: 'جناح 1A (1001-1050)', en: 'Wing 1A (1001-1050)' },
+      { id: '1101-1150', start: 1101, end: 1150, ar: 'جناح 1B (1101-1150)', en: 'Wing 1B (1101-1150)' },
+      { id: '2001-2050', start: 2001, end: 2050, ar: 'جناح 2A (2001-2050)', en: 'Wing 2A (2001-2050)' },
+      { id: '2101-2150', start: 2101, end: 2150, ar: 'جناح 2B (2101-2150)', en: 'Wing 2B (2101-2150)' },
+      { id: '3001-3050', start: 3001, end: 3050, ar: 'جناح 3A (3001-3050)', en: 'Wing 3A (3001-3050)' },
+      { id: '3101-3150', start: 3101, end: 3150, ar: 'جناح 3B (3101-3150)', en: 'Wing 3B (3101-3150)' }
+    ];
+
+    const I18N = {
+      ar: {
+        loginSub: '300 غرفة • 5 أقسام • مزامنة سحابية أونلاين',
+        cloudBtn: 'السحابة',
+        loginTitle: 'تسجيل دخول الموظفين',
+        loginDesc: 'أدخل اسم المستخدم وكلمة المرور للوصول إلى شاشة قسمك',
+        userLbl: 'اسم المستخدم (Username)',
+        passLbl: 'كلمة المرور (Password)',
+        signInBtn: 'دخول إلى النظام',
+        quickFillLbl: 'بيانات الدخول (تعبئة سريعة):',
+        badCreds: 'اسم المستخدم أو كلمة المرور غير صحيحة.',
+        headerSub: '300 غرفة • مزامنة لحظية بين الأجهزة والروابط',
+        cloudSyncBtn: 'ربط السحابة',
+        viewDeptLbl: 'القسم:',
+        logoutBtn: 'خروج',
+        gmOccLbl: 'نسبة الإشغال (Occupancy)',
+        gmRevLbl: 'إجمالي الإيرادات (Stay + F&B + À la Carte)',
+        gmRevSub: 'Live Folio & Bookings Total',
+        gmHkLbl: 'طلبات الهاوس كيبنج ($0.00)',
+        gmMaintLbl: 'بلاغات الصيانة المفتوحة',
+        gmRestTitle: '🍽️ حجوزات مطاعم الآلا كارت (À la Carte Reservations)',
+        gmOrdersTitle: 'تجميع كافة الطلبات والأوردرات عبر الأقسام',
+        gmWingsTitle: 'توزيع الأجنحة الستة (300 غرفة)',
+        gmLogTitle: 'سجل العمليات اللحظي',
+        hkTitle: '🧹 طلبات الهاوس كيبنج والمستلزمات المجانية ($0.00)',
+        hkSub: 'متابعة التوصيل (PENDING → DELIVERING → DELIVERED) وتنظيف الغرف',
+        maintTitle: '🛠️ أوامر الصيانة وإدارة OOO / OOS',
+        maintSub: 'عند إتمام الإصلاح تتحول الغرفة تلقائياً إلى VD لفحص الهاوس كيبنج',
+        newMaintBtn: '+ أمر صيانة جديد',
+        fnbTitle: '🍾 خدمة الغرف VIP وحجوزات مطاعم الآلا كارت',
+        fnbSub: 'الطلبات المدفوعة وحجوزات المطاعم الواردة من الريسبشن والنزلاء',
+        newFnbBtn: '+ إضافة طلب F&B / VIP',
+        fnbRestTitle: '🍽️ حجوزات مطاعم الآلا كارت',
+        searchPh: 'بحث برقم الغرفة (1001 - 3150)...',
+        shownLbl: 'المعروض:',
+        tileTip: 'اضغط على أي غرفة للحجز أو إدارة الحالة',
+        ciHeader: 'حجز وتسكين نزيل جديد (Check-In & QR)',
+        guestNameLbl: 'اسم النزيل',
+        ciStartLbl: 'موعد الدخول',
+        ciEndLbl: 'موعد المغادرة',
+        rateLbl: 'سعر الليلة ($)',
+        stayTotLbl: 'المدة والإجمالي',
+        confirmCiBtn: '✅ تأكيد الحجز وإصدار QR Code',
+        extLbl: 'تمديد الإقامة:',
+        alcTitle: '🍽️ حجز مطعم آلا كارت (À la Carte → F&B & GM):',
+        cloudModalTitle: 'إعداد المزامنة السحابية الأونلاين (Firebase RTDB)',
+        cloudModalDesc: 'النظام مهيأ مسبقاً للعمل أونلاين، ويمكنك أيضاً لصق رابط Firebase Realtime Database الخاص بك ليتم حفظ ومزامنة الـ 300 غرفة والطلبات وحجوزات المطاعم على كل الأجهزة والروابط.',
+        resetCloudBtn: 'استعادة السحابة الافتراضية',
+        saveCloudBtn: 'حفظ وتفعيل المزامنة الأونلاين'
+      },
+      en: {
+        loginSub: '300 Rooms • 5 Departments • Online Cloud Sync',
+        cloudBtn: 'Cloud',
+        loginTitle: 'Staff Sign In',
+        loginDesc: 'Enter your username and password to open your department',
+        userLbl: 'Username',
+        passLbl: 'Password',
+        signInBtn: 'Sign In',
+        quickFillLbl: 'Department Credentials (Quick Fill):',
+        badCreds: 'Invalid username or password.',
+        headerSub: '300 Rooms • Live Cross-Device & Link Sync',
+        cloudSyncBtn: 'Cloud Sync',
+        viewDeptLbl: 'Dept:',
+        logoutBtn: 'Logout',
+        gmOccLbl: 'Occupancy Rate',
+        gmRevLbl: 'Total Revenue (Stay + F&B + À la Carte)',
+        gmRevSub: 'Live Folio & Bookings Total',
+        gmHkLbl: 'Housekeeping Orders ($0.00)',
+        gmMaintLbl: 'Open Maintenance Work Orders',
+        gmRestTitle: '🍽️ À la Carte Restaurant Reservations',
+        gmOrdersTitle: 'Aggregated Orders Across All Departments',
+        gmWingsTitle: '6 Blocks Breakdown (300 Rooms)',
+        gmLogTitle: 'Live Activity Log',
+        hkTitle: '🧹 Housekeeping Requests & Free Amenities ($0.00)',
+        hkSub: 'Track delivery status (PENDING → DELIVERING → DELIVERED) & room cleaning',
+        maintTitle: '🛠️ Maintenance Work Orders & OOO / OOS',
+        maintSub: 'Resolved rooms automatically convert to VD for Housekeeping inspection',
+        newMaintBtn: '+ New Work Order',
+        fnbTitle: '🍾 Paid F&B / VIP Room Service & À la Carte',
+        fnbSub: 'Paid orders and restaurant reservations from Reception & Guests',
+        newFnbBtn: '+ Add F&B / VIP Order',
+        fnbRestTitle: '🍽️ À la Carte Restaurant Reservations',
+        searchPh: 'Search room # (1001 - 3150)...',
+        shownLbl: 'Showing:',
+        tileTip: 'Click any room to book or manage status',
+        ciHeader: 'New Guest Booking & Check-In (With QR)',
+        guestNameLbl: 'Guest Name',
+        ciStartLbl: 'Check-In Date & Time',
+        ciEndLbl: 'Check-Out Date & Time',
+        rateLbl: 'Nightly Rate ($)',
+        stayTotLbl: 'Duration & Total',
+        confirmCiBtn: '✅ Confirm Booking & Issue QR Code',
+        extLbl: 'Extend Stay:',
+        alcTitle: '🍽️ À la Carte Booking (Sends to F&B & GM):',
+        cloudModalTitle: 'Online Cloud Sync Setup (Firebase RTDB)',
+        cloudModalDesc: 'Pre-wired for online sync. You can also paste your custom Firebase Realtime Database URL to sync all 300 rooms, orders, and restaurant bookings across devices.',
+        resetCloudBtn: 'Reset Default Cloud',
+        saveCloudBtn: 'Save & Enable Online Sync'
+      }
+    };
+
+    const bc = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('operaflow_cloud_sync_v1') : null;
+
+    let lang = 'ar';
+    let cloudUrl = localStorage.getItem(KEYS.cloudUrl) || DEFAULT_CLOUD_URL;
+    let currentUser = null;
+    let loggedDept = null;
+    let activeDept = null;
+    let selectedWing = 'ALL';
+    let selectedStatus = 'ALL';
+    let gmFilter = 'ALL';
+    let activeRoomNum = null;
+    let lastUpdatedTs = 0;
+
+    let rooms = [];
+    let orders = [];
+    let alaCarteList = [];
+    let logs = [];
+
+    function fmtLocalDt(d) {
+      const p = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function calcStay(ci, co, rateVal) {
+      const rate = Math.max(1, Number(rateVal) || 120);
+      const t1 = new Date(ci).getTime();
+      const t2 = new Date(co).getTime();
+      const hrs = (!isNaN(t1) && !isNaN(t2) && t2 > t1) ? (t2 - t1) / 3600000 : 24;
+      const nights = Math.max(1, Math.ceil(hrs / 24));
+      return { nights, hours: Math.round(hrs), rate, total: nights * rate };
+    }
+
+    function buildDefaultRooms() {
+      const list = [];
+      const types = ['Deluxe King', 'Twin Suite', 'Executive Room', 'Family Studio', 'Junior Suite'];
+      const names = ['Ahmed Mansour', 'Sarah Ali', 'Omar Hassan', 'Layla Mahmoud', 'Karim Nabil', 'Nadia Samir'];
+      const now = new Date();
+      const ci = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0);
+      const co = new Date(ci.getTime() + 86400000);
+      let nIdx = 0;
+
+      WINGS.forEach((w, wIdx) => {
+        for (let num = w.start; num <= w.end; num++) {
+          const i = num - w.start;
+          let status = 'VR', guestName = null, booking = null, dueOut = false, checkedOut = false, arrivalToday = false, rush = false, qrCode = null;
+          if (i % 25 === 14) status = 'OOS';
+          else if (i % 20 === 7) status = 'OOO';
+          else if (i % 6 === 0 || i % 6 === 1) { status = 'VR'; if (i % 12 === 0) arrivalToday = true; }
+          else if (i % 6 === 2) { status = 'VD'; if (i % 12 === 2) checkedOut = true; if (i % 18 === 2) rush = true; }
+          else if (i % 6 === 3) status = 'VC';
+          else if (i % 6 === 4) {
+            status = 'OC'; guestName = names[nIdx++ % names.length]; qrCode = `QR-${num}-GUEST`; dueOut = (i % 10 === 4);
+            const c = calcStay(fmtLocalDt(ci), fmtLocalDt(co), 130);
+            booking = { checkIn: fmtLocalDt(ci), checkOut: fmtLocalDt(co), nights: c.nights, rate: c.rate, stayTotal: c.total };
+          } else {
+            status = 'OD'; guestName = names[nIdx++ % names.length]; qrCode = `QR-${num}-GUEST`; dueOut = (i % 12 === 5);
+            const c = calcStay(fmtLocalDt(ci), fmtLocalDt(co), 150);
+            booking = { checkIn: fmtLocalDt(ci), checkOut: fmtLocalDt(co), nights: c.nights, rate: c.rate, stayTotal: c.total };
+          }
+          list.push({
+            number: num, wing: w.id, wingAr: w.ar, wingEn: w.en,
+            type: types[(num + wIdx) % types.length],
+            status, guestName, booking, dueOut, checkedOut, arrivalToday, rush, qrCode
+          });
+        }
+      });
+      return list;
+    }
+
+    function loadLocalState() {
+      try {
+        const rRaw = localStorage.getItem(KEYS.rooms);
+        if (rRaw) {
+          const parsed = JSON.parse(rRaw);
+          if (Array.isArray(parsed) && parsed.length === 300) rooms = parsed;
+        }
+      } catch (e) {}
+      if (rooms.length !== 300) rooms = buildDefaultRooms();
+
+      try {
+        const oRaw = localStorage.getItem(KEYS.orders) || localStorage.getItem(KEYS.shared) || localStorage.getItem(KEYS.gmFeed);
+        if (oRaw) {
+          const parsed = JSON.parse(oRaw);
+          if (Array.isArray(parsed)) orders = parsed;
+        }
+      } catch (e) {}
+
+      try {
+        const aRaw = localStorage.getItem(KEYS.alaCarte);
+        if (aRaw) {
+          const parsed = JSON.parse(aRaw);
+          if (Array.isArray(parsed)) alaCarteList = parsed;
+        }
+      } catch (e) {}
+
+      try {
+        const lRaw = localStorage.getItem(KEYS.logs);
+        if (lRaw) {
+          const parsed = JSON.parse(lRaw);
+          if (Array.isArray(parsed)) logs = parsed;
+        }
+      } catch (e) {}
+
+      if (logs.length === 0) addLog('System', 'OperaFlow Cloud PMS ready (300 Rooms • Online Sync)');
+    }
+
+    function addLog(dept, msg) {
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      logs.unshift({ dept, msg, time });
+      if (logs.length > 50) logs.pop();
+    }
+
+    function persistLocalOnly() {
+      try {
+        localStorage.setItem(KEYS.rooms, JSON.stringify(rooms));
+        localStorage.setItem(KEYS.orders, JSON.stringify(orders));
+        localStorage.setItem(KEYS.shared, JSON.stringify(orders));
+        localStorage.setItem(KEYS.gmFeed, JSON.stringify(orders));
+        localStorage.setItem(KEYS.alaCarte, JSON.stringify(alaCarteList));
+        localStorage.setItem(KEYS.logs, JSON.stringify(logs));
+        localStorage.setItem(KEYS.pms, JSON.stringify({
+          rooms, orders, restaurantBookings: alaCarteList, activityLogs: logs, updatedAt: lastUpdatedTs
+        }));
+      } catch (e) {}
+    }
+
+    async function pushToCloud() {
+      const cleanBase = (cloudUrl || '').trim().replace(/\/+$/, '');
+      if (!cleanBase) return;
+      try {
+        const payload = {
+          rooms,
+          orders,
+          restaurantBookings: alaCarteList,
+          activityLogs: logs,
+          updatedAt: lastUpdatedTs
+        };
+        const res = await fetch(`${cleanBase}/${CLOUD_NODE}.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        setCloudIndicator(res.ok);
+      } catch (e) {
+        setCloudIndicator(false);
+      }
+    }
+
+    async function pullFromCloud() {
+      const cleanBase = (cloudUrl || '').trim().replace(/\/+$/, '');
+      if (!cleanBase) return;
+      try {
+        const res = await fetch(`${cleanBase}/${CLOUD_NODE}.json`, { cache: 'no-store' });
+        if (!res.ok) {
+          setCloudIndicator(false);
+          return;
+        }
+        setCloudIndicator(true);
+        const data = await res.json();
+        if (!data || typeof data !== 'object') {
+          if (rooms.length === 300) await pushToCloud();
+          return;
+        }
+        const remoteTs = Number(data.updatedAt) || 0;
+        if (remoteTs > lastUpdatedTs) {
+          lastUpdatedTs = remoteTs;
+          if (Array.isArray(data.rooms) && data.rooms.length === 300) rooms = data.rooms;
+          if (Array.isArray(data.orders)) orders = data.orders;
+          if (Array.isArray(data.restaurantBookings)) alaCarteList = data.restaurantBookings;
+          if (Array.isArray(data.activityLogs)) logs = data.activityLogs;
+          persistLocalOnly();
+          if (currentUser) refreshUI();
+        }
+      } catch (e) {
+        setCloudIndicator(false);
+      }
+    }
+
+    function setCloudIndicator(online) {
+      const badge = document.getElementById('cloud-status-badge');
+      const txt = document.getElementById('cloud-status-text');
+      if (!badge || !txt) return;
+      if (online) {
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[10px] font-extrabold flex items-center gap-1';
+        txt.textContent = 'ONLINE CLOUD';
+      } else {
+        badge.className = 'px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 text-[10px] font-extrabold flex items-center gap-1';
+        txt.textContent = 'LOCAL + SYNC';
+      }
+    }
+
+    function saveAll(broadcast = true) {
+      lastUpdatedTs = Date.now();
+      persistLocalOnly();
+      if (broadcast && bc) {
+        bc.postMessage({ type: 'SYNC_ALL', rooms, orders, restaurantBookings: alaCarteList, activityLogs: logs, updatedAt: lastUpdatedTs });
+      }
+      pushToCloud();
+    }
+
+    if (bc) {
+      bc.onmessage = (ev) => {
+        if (!ev.data) return;
+        if (Array.isArray(ev.data.rooms) && ev.data.rooms.length === 300) rooms = ev.data.rooms;
+        if (Array.isArray(ev.data.orders)) orders = ev.data.orders;
+        if (Array.isArray(ev.data.restaurantBookings)) alaCarteList = ev.data.restaurantBookings;
+        if (Array.isArray(ev.data.activityLogs)) logs = ev.data.activityLogs;
+        persistLocalOnly();
+        if (currentUser) refreshUI();
+      };
+    }
+
+    window.addEventListener('storage', (ev) => {
+      if (Object.values(KEYS).includes(ev.key)) {
+        loadLocalState();
+        if (currentUser) refreshUI();
+      }
+    });
+
+    // Cloud Modal Actions
+    function openCloudModal() {
+      document.getElementById('cloud-url-input').value = cloudUrl;
+      document.getElementById('cloud-modal').classList.remove('hidden');
+    }
+    function saveCloudConfig() {
+      const val = document.getElementById('cloud-url-input').value.trim().replace(/\/+$/, '');
+      if (!val) return;
+      cloudUrl = val;
+      localStorage.setItem(KEYS.cloudUrl, cloudUrl);
+      document.getElementById('cloud-modal').classList.add('hidden');
+      pushToCloud();
+      showToast(lang === 'ar' ? 'تم تفعيل المزامنة السحابية الأونلاين' : 'Online cloud sync enabled');
+    }
+    function resetDefaultCloud() {
+      cloudUrl = DEFAULT_CLOUD_URL;
+      localStorage.setItem(KEYS.cloudUrl, cloudUrl);
+      document.getElementById('cloud-url-input').value = cloudUrl;
+      pushToCloud();
+      showToast(lang === 'ar' ? 'تمت استعادة السحابة الافتراضية' : 'Restored default cloud endpoint');
+    }
+
+    // =========================================================
+    // AUTHENTICATION
+    // =========================================================
+    function fillLogin(u, p) {
+      document.getElementById('inp-user').value = u;
+      document.getElementById('inp-pass').value = p;
+      document.getElementById('login-error').classList.add('hidden');
+    }
+
+    function handleLogin(ev) {
+      ev.preventDefault();
+      const u = document.getElementById('inp-user').value.trim().toLowerCase();
+      const p = document.getElementById('inp-pass').value;
+      const acc = STAFF_ACCOUNTS[u];
+      if (!acc || acc.pass !== p) {
+        const err = document.getElementById('login-error');
+        err.textContent = I18N[lang].badCreds;
+        err.classList.remove('hidden');
+        return;
+      }
+      document.getElementById('login-error').classList.add('hidden');
+      currentUser = u;
+      loggedDept = acc.dept;
+      activeDept = acc.dept;
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('pms-workspace').classList.remove('hidden');
+      document.getElementById('pms-workspace').classList.add('flex');
+      document.getElementById('hdr-user-lbl').textContent = `${u} (${acc.dept.toUpperCase()})`;
+
+      const gmBox = document.getElementById('gm-switcher-box');
+      if (loggedDept === 'gm') {
+        gmBox.classList.remove('hidden');
+        gmBox.classList.add('flex');
+        document.getElementById('gm-dept-select').value = activeDept;
+      } else {
+        gmBox.classList.add('hidden');
+        gmBox.classList.remove('flex');
+      }
+
+      renderWingTabs();
+      refreshUI();
+      pullFromCloud();
+    }
+
+    function switchGmView(dept) {
+      if (loggedDept !== 'gm') return;
+      activeDept = dept;
+      refreshUI();
+    }
+
+    function handleLogout() {
+      currentUser = null;
+      loggedDept = null;
+      activeDept = null;
+      closeRoomModal();
+      closeQrModal();
+      document.getElementById('pms-workspace').classList.add('hidden');
+      document.getElementById('pms-workspace').classList.remove('flex');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('inp-pass').value = '';
+    }
+
+    // =========================================================
+    // ROOMS MATRIX & FILTERS
+    // =========================================================
+    function renderWingTabs() {
+      const wrap = document.getElementById('wing-tabs');
+      const allBtn = `<button type="button" onclick="setWing('ALL')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${selectedWing === 'ALL' ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${lang === 'ar' ? 'الكل (300)' : 'All (300)'}</button>`;
+      const btns = WINGS.map(w => `<button type="button" onclick="setWing('${w.id}')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${selectedWing === w.id ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">${lang === 'ar' ? w.ar : w.en}</button>`).join('');
+      wrap.innerHTML = allBtn + btns;
+    }
+
+    function setWing(id) {
+      selectedWing = id;
+      renderWingTabs();
+      renderRoomsGrid();
+    }
+
+    function setStatusFilter(st) {
+      selectedStatus = st;
+      document.querySelectorAll('.sf-btn').forEach(b => {
+        const cur = b.getAttribute('data-sf') === st;
+        b.classList.toggle('ring-2', cur);
+        b.classList.toggle('ring-indigo-600', cur);
+      });
+      renderRoomsGrid();
+    }
+
+    function updateCounters() {
+      const c = { VR: 0, VD: 0, VC: 0, OC: 0, OD: 0, OOO: 0, OOS: 0, DUE_OUT: 0, CHECKED_OUT: 0, ARRIVALS: 0, RUSH: 0 };
+      rooms.forEach(r => {
+        c[r.status] = (c[r.status] || 0) + 1;
+        if (r.dueOut) c.DUE_OUT++;
+        if (r.checkedOut || r.status === 'VD') c.CHECKED_OUT++;
+        if (r.arrivalToday) c.ARRIVALS++;
+        if (r.rush) c.RUSH++;
+      });
+      ['vr', 'vd', 'vc', 'oc', 'od', 'ooo', 'oos', 'dueout', 'checkedout', 'arrivals', 'rush'].forEach(k => {
+        const map = { vr: 'VR', vd: 'VD', vc: 'VC', oc: 'OC', od: 'OD', ooo: 'OOO', oos: 'OOS', dueout: 'DUE_OUT', checkedout: 'CHECKED_OUT', arrivals: 'ARRIVALS', rush: 'RUSH' };
+        document.getElementById('cnt-' + k).textContent = c[map[k]];
+      });
+    }
+
+    function getTileClass(st) {
+      switch (st) {
+        case 'VR': return 'bg-emerald-50 border-emerald-300 text-emerald-950';
+        case 'VD': return 'bg-rose-50 border-rose-300 text-rose-950';
+        case 'VC': return 'bg-cyan-50 border-cyan-300 text-cyan-950';
+        case 'OC': return 'bg-blue-50 border-blue-300 text-blue-950';
+        case 'OD': return 'bg-amber-50 border-amber-300 text-amber-950';
+        case 'OOS': return 'bg-zinc-700 border-zinc-600 text-white';
+        default: return 'bg-slate-800 border-slate-700 text-white';
+      }
+    }
+
+    function renderRoomsGrid() {
+      const q = (document.getElementById('room-search')?.value || '').trim();
+      let list = rooms.filter(r => {
+        if (selectedWing !== 'ALL' && r.wing !== selectedWing) return false;
+        if (q && !String(r.number).includes(q)) return false;
+        if (selectedStatus === 'ALL') return true;
+        if (selectedStatus === 'OOO_OOS') return r.status === 'OOO' || r.status === 'OOS';
+        if (selectedStatus === 'DUE_OUT') return Boolean(r.dueOut);
+        if (selectedStatus === 'CHECKED_OUT') return r.status === 'VD' || Boolean(r.checkedOut);
+        if (selectedStatus === 'ARRIVALS') return Boolean(r.arrivalToday);
+        return r.status === selectedStatus;
+      });
+      if (activeDept === 'housekeeping') list = [...list].sort((a, b) => (b.rush ? 1 : 0) - (a.rush ? 1 : 0));
+      document.getElementById('shown-count').textContent = list.length;
+
+      document.getElementById('rooms-grid').innerHTML = list.map(r => `
+        <button type="button" onclick="openRoomModal(${r.number})" class="room-tile p-2.5 rounded-2xl border-2 ${getTileClass(r.status)} text-start flex flex-col justify-between min-h-[80px] cursor-pointer">
+          <div class="flex items-center justify-between gap-1 w-full">
+            <span class="font-extrabold text-sm">${r.number}</span>
+            <span class="px-1.5 py-0.5 rounded bg-black/15 text-[10px] font-extrabold">${r.status}</span>
+          </div>
+          <div class="flex flex-wrap gap-1 mt-1">
+            ${r.rush ? `<span class="rush-pulse px-1.5 py-0.5 rounded bg-rose-600 text-white text-[9px] font-extrabold">RUSH</span>` : ''}
+            ${r.dueOut ? `<span class="px-1.5 py-0.5 rounded bg-purple-600 text-white text-[9px] font-bold">Due Out</span>` : ''}
+            ${r.arrivalToday ? `<span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white text-[9px] font-bold">ARR</span>` : ''}
+          </div>
+          <div class="text-[10px] truncate opacity-80 mt-1">${r.guestName || r.type.split(' ')[0]}</div>
+        </button>
+      `).join('');
+    }
+
+    // =========================================================
+    // RECEPTION BOOKING, QR PASS, À LA CARTE & FOLIO
+    // =========================================================
+    function getRoomFolio(r) {
+      const stay = r.booking ? (Number(r.booking.stayTotal) || 0) : 0;
+      const ordSum = orders.filter(o => String(o.room) === String(r.number) && !o.isFree).reduce((s, o) => s + (Number(o.totalAmount) || 0), 0);
+      const alcSum = alaCarteList.filter(a => String(a.room) === String(r.number)).reduce((s, a) => s + (Number(a.amount) || 0), 0);
+      return stay + ordSum + alcSum;
+    }
+
+    function updateStayPreview() {
+      const c = calcStay(document.getElementById('ci-start').value, document.getElementById('ci-end').value, document.getElementById('ci-rate').value);
+      document.getElementById('ci-preview').textContent = `${c.nights} Night(s) (${c.hours}h) • $${c.total.toFixed(2)}`;
+    }
+
+    function openRoomModal(num) {
+      const r = rooms.find(x => x.number === Number(num));
+      if (!r) return;
+      activeRoomNum = r.number;
+
+      document.getElementById('rm-title').textContent = `Room ${r.number}`;
+      document.getElementById('rm-pill').textContent = r.status;
+      document.getElementById('rm-meta').textContent = `${r.type} • ${lang === 'ar' ? r.wingAr : r.wingEn}`;
+      document.getElementById('rm-maint-form').classList.add('hidden');
+      document.getElementById('rm-maint-txt').value = '';
+
+      const isOcc = r.status === 'OC' || r.status === 'OD';
+      const canBook = (activeDept === 'reception' || activeDept === 'gm') && r.status === 'VR';
+
+      const sb = document.getElementById('rm-smart-block');
+      if ((activeDept === 'reception' || activeDept === 'gm') && !isOcc && r.status !== 'VR') {
+        sb.classList.remove('hidden');
+        document.getElementById('rm-smart-msg').textContent = lang === 'ar'
+          ? `الغرفة حالياً (${r.status}) وليست VR. يجب تجهيزها كـ VR قبل التسكين.`
+          : `Room is currently (${r.status}), not VR. Prepare as VR before check-in.`;
+      } else sb.classList.add('hidden');
+
+      const ciBox = document.getElementById('rm-checkin-box');
+      ciBox.classList.toggle('hidden', !canBook);
+      if (canBook) {
+        const now = new Date();
+        const s = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 10, 0);
+        const e = new Date(s.getTime() + 86400000);
+        document.getElementById('ci-guest').value = '';
+        document.getElementById('ci-start').value = fmtLocalDt(s);
+        document.getElementById('ci-end').value = fmtLocalDt(e);
+        document.getElementById('ci-rate').value = 120;
+        document.getElementById('ci-dueout').checked = false;
+        document.getElementById('ci-arrival').checked = Boolean(r.arrivalToday);
+        updateStayPreview();
+      }
+
+      const occBox = document.getElementById('rm-occupied-box');
+      occBox.classList.toggle('hidden', !(isOcc && (activeDept === 'reception' || activeDept === 'gm')));
+      if (isOcc) renderOccupiedBox(r);
+
+      let actHtml = '';
+      if (activeDept === 'housekeeping' || activeDept === 'gm') {
+        if (r.status === 'VD') {
+          actHtml += `<button type="button" onclick="setRoomStatus(${r.number}, 'VC')" class="w-full py-2.5 rounded-xl bg-cyan-600 text-white font-extrabold cursor-pointer">🧹 Cleaned (VD → VC)</button>`;
+          actHtml += `<button type="button" onclick="setRoomStatus(${r.number}, 'VR')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer">✨ Inspect &amp; Ready (→ VR)</button>`;
+        } else if (r.status === 'VC') {
+          actHtml += `<button type="button" onclick="setRoomStatus(${r.number}, 'VR')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer">✨ Approve Ready (VC → VR)</button>`;
+        } else if (r.status === 'OD') {
+          actHtml += `<button type="button" onclick="setRoomStatus(${r.number}, 'OC')" class="w-full py-2.5 rounded-xl bg-blue-600 text-white font-extrabold cursor-pointer">🧹 Stayover Cleaned (OD → OC)</button>`;
+        }
+      }
+      if ((activeDept === 'reception' || activeDept === 'gm') && (r.status === 'VD' || r.status === 'VC')) {
+        actHtml += `<button type="button" onclick="toggleRush(${r.number})" class="w-full py-2.5 rounded-xl bg-rose-600 text-white font-extrabold cursor-pointer">⚡ Toggle RUSH</button>`;
+      }
+      if (r.status !== 'OOO' && r.status !== 'OOS') {
+        actHtml += `<button type="button" onclick="document.getElementById('rm-maint-form').classList.remove('hidden')" class="w-full py-2.5 rounded-xl bg-amber-50 text-amber-950 border border-amber-300 font-extrabold cursor-pointer">🛠️ Report Maintenance Issue</button>`;
+      }
+
+      document.getElementById('rm-actions').innerHTML = actHtml;
+      document.getElementById('room-modal').classList.remove('hidden');
+    }
+
+    function closeRoomModal() {
+      activeRoomNum = null;
+      document.getElementById('room-modal').classList.add('hidden');
+    }
+
+    function prepareRoomToVR() {
+      const r = rooms.find(x => x.number === activeRoomNum);
+      if (!r) return;
+      r.status = 'VR'; r.rush = false; r.checkedOut = false;
+      addLog('Reception', `Room ${r.number} prepared to VR`);
+      saveAll(true); refreshUI(); openRoomModal(r.number);
+    }
+
+    function setRoomStatus(num, st) {
+      const r = rooms.find(x => x.number === Number(num));
+      if (!r) return;
+      r.status = st;
+      if (st === 'VR' || st === 'OC') r.rush = false;
+      if (st === 'VR') { r.checkedOut = false; r.dueOut = false; }
+      addLog(activeDept.toUpperCase(), `Room ${r.number} → ${st}`);
+      saveAll(true); refreshUI(); closeRoomModal();
+      showToast(`Room ${r.number} → ${st}`);
+    }
+
+    function toggleRush(num) {
+      const r = rooms.find(x => x.number === Number(num));
+      if (!r) return;
+      r.rush = !r.rush;
+      addLog('Reception', `Room ${r.number} RUSH = ${r.rush}`);
+      saveAll(true); refreshUI(); openRoomModal(r.number);
+    }
+
+    function confirmCheckIn() {
+      const r = rooms.find(x => x.number === activeRoomNum);
+      if (!r || r.status !== 'VR') return;
+      const gName = document.getElementById('ci-guest').value.trim() || `Guest ${r.number}`;
+      const ci = document.getElementById('ci-start').value || fmtLocalDt(new Date());
+      const co = document.getElementById('ci-end').value || fmtLocalDt(new Date(Date.now() + 86400000));
+      const rate = document.getElementById('ci-rate').value || 120;
+      const c = calcStay(ci, co, rate);
+
+      r.status = 'OC';
+      r.guestName = gName;
+      r.qrCode = `QR-${r.number}-GUEST`;
+      r.dueOut = document.getElementById('ci-dueout').checked;
+      r.arrivalToday = document.getElementById('ci-arrival').checked;
+      r.checkedOut = false;
+      r.rush = false;
+      r.booking = { checkIn: ci, checkOut: co, nights: c.nights, hours: c.hours, rate: c.rate, stayTotal: c.total };
+
+      const num = r.number;
+      addLog('Reception', `Check-In Room ${num} (${gName}) • $${c.total.toFixed(2)}`);
+      saveAll(true); refreshUI(); closeRoomModal();
+      showToast(lang === 'ar' ? `تم تسكين غرفة ${num} وإصدار QR` : `Checked-in Room ${num} & issued QR`);
+      openQrModal(num);
+    }
+
+    function renderOccupiedBox(r) {
+      document.getElementById('rm-occ-guest').textContent = `👤 ${r.guestName || 'Guest'} (${r.qrCode || 'QR-' + r.number + '-GUEST'})`;
+      document.getElementById('rm-occ-folio').textContent = `$${getRoomFolio(r).toFixed(2)}`;
+      const b = r.booking || { checkIn: '-', checkOut: '-', nights: 1, rate: 120, stayTotal: 120 };
+      document.getElementById('rm-occ-window').textContent = `${b.checkIn.replace('T', ' ')} → ${b.checkOut.replace('T', ' ')} (${b.nights}N × $${b.rate})`;
+      const adt = document.getElementById('alc-dt');
+      if (!adt.value) adt.value = fmtLocalDt(new Date(Date.now() + 3600000));
+    }
+
+    function extendRoomStay(nights, hours) {
+      const r = rooms.find(x => x.number === activeRoomNum);
+      if (!r || !r.booking) return;
+      const base = new Date(r.booking.checkOut).getTime() || Date.now();
+      const next = new Date(base + nights * 86400000 + hours * 3600000);
+      const c = calcStay(r.booking.checkIn, fmtLocalDt(next), r.booking.rate);
+      r.booking.checkOut = fmtLocalDt(next);
+      r.booking.nights = c.nights;
+      r.booking.stayTotal = c.total;
+      addLog('Reception', `Extended Room ${r.number} (+${nights}N/+${hours}H)`);
+      saveAll(true); refreshUI(); renderOccupiedBox(r);
+      showToast(`Extended Room ${r.number}`);
+    }
+
+    function bookAlaCarte() {
+      const r = rooms.find(x => x.number === activeRoomNum);
+      if (!r) return;
+      const rest = document.getElementById('alc-rest').value;
+      const dt = (document.getElementById('alc-dt').value || fmtLocalDt(new Date())).replace('T', ' ');
+      const guestsCount = Math.max(1, Number(document.getElementById('alc-guests').value) || 2);
+      const amount = Math.max(0, Number(document.getElementById('alc-price').value) || 0);
+
+      alaCarteList.unshift({
+        id: 'ALC-' + Date.now(),
+        room: String(r.number),
+        guestName: r.guestName || 'Guest',
+        restaurant: rest,
+        datetime: dt,
+        guestsCount,
+        amount,
+        source: 'Reception',
+        status: 'CONFIRMED',
+        createdAt: Date.now()
+      });
+      addLog('Reception → F&B', `À la Carte (${rest}) for Room ${r.number} ($${amount.toFixed(2)})`);
+      saveAll(true); refreshUI(); renderOccupiedBox(r);
+      showToast(`Booked ${rest} → F&B & GM`);
+    }
+
+    function checkoutRoom() {
+      const r = rooms.find(x => x.number === activeRoomNum);
+      if (!r) return;
+      const num = r.number;
+      r.status = 'VD'; r.checkedOut = true; r.dueOut = false; r.arrivalToday = false; r.rush = true;
+      r.guestName = null; r.booking = null; r.qrCode = null;
+      addLog('Reception', `Check-Out Room ${num} → VD`);
+      saveAll(true); refreshUI(); closeRoomModal();
+      showToast(`Checked-out Room ${num} → VD`);
+    }
+
+    // =========================================================
+    // QR CODE MODAL WITH EMBEDDED CLOUD URL
+    // =========================================================
+    function buildGuestUrl(r) {
+      const base = window.location.href.replace(/index\.html(\?.*)?$/i, '').replace(/\/$/, '/');
+      const g = encodeURIComponent(r.guestName || `Guest ${r.number}`);
+      const q = encodeURIComponent(r.qrCode || `QR-${r.number}-GUEST`);
+      const c = encodeURIComponent(cloudUrl);
+      return `${base}guest_app.html?room=${r.number}&guest=${g}&qr=${q}&cloud=${c}`;
+    }
+
+    function openQrModal(num) {
+      const r = rooms.find(x => x.number === Number(num));
+      if (!r) return;
+      const code = r.qrCode || `QR-${r.number}-GUEST`;
+      const url = buildGuestUrl(r);
+      document.getElementById('qr-title').textContent = `Room ${r.number}`;
+      document.getElementById('qr-guest').textContent = r.guestName || 'Guest';
+      document.getElementById('qr-code-str').textContent = code;
+      document.getElementById('qr-url-str').textContent = url;
+      document.getElementById('qr-open-btn').href = url;
+
+      let cells = '';
+      for (let i = 0; i < 49; i++) {
+        const corner = (i < 10 && i % 7 < 3) || (i < 10 && i % 7 > 3) || (i >= 35 && i % 7 < 3);
+        const dark = corner || ((r.number * 13 + i * 7) % 3 === 0);
+        cells += `<div class="rounded-2xs ${dark ? 'bg-slate-900' : 'bg-white'}"></div>`;
+      }
+      document.getElementById('qr-grid').innerHTML = cells;
+      document.getElementById('qr-modal').classList.remove('hidden');
+    }
+
+    function closeQrModal() {
+      document.getElementById('qr-modal').classList.add('hidden');
+    }
+
+    function copyQrPass() {
+      const code = document.getElementById('qr-code-str').textContent.trim();
+      const url = document.getElementById('qr-url-str').textContent.trim();
+      const text = `${code} | ${url}`;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+      showToast(lang === 'ar' ? `تم نسخ كود ورابط السحابة: ${code}` : `Copied QR & Cloud Link: ${code}`);
+    }
+
+    // =========================================================
+    // HOUSEKEEPING, MAINTENANCE & F&B WORKFLOWS
+    // =========================================================
+    function advanceHkOrder(id) {
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      if (o.status === 'PENDING') o.status = 'DELIVERING';
+      else if (o.status === 'DELIVERING') o.status = 'DELIVERED';
+      else o.status = 'COMPLETED';
+      addLog('Housekeeping', `Room ${o.room} (${o.summary}) → ${o.status}`);
+      saveAll(true); refreshUI();
+    }
+
+    function sendRoomMaint() {
+      const r = rooms.find(x => x.number === activeRoomNum);
+      if (!r) return;
+      const desc = document.getElementById('rm-maint-txt').value.trim();
+      if (!desc) return;
+      if (document.getElementById('rm-set-ooo').checked) r.status = 'OOO';
+      else if (document.getElementById('rm-set-oos').checked) r.status = 'OOS';
+
+      orders.unshift({
+        id: 'MNT-' + Date.now(), room: String(r.number), guestName: r.guestName || activeDept.toUpperCase(),
+        department: 'maintenance', summary: desc, totalAmount: 0, isFree: true, priority: 'URGENT',
+        status: 'PENDING', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), createdAt: Date.now()
+      });
+      addLog(activeDept.toUpperCase(), `Maintenance Room ${r.number}: ${desc}`);
+      saveAll(true); refreshUI(); closeRoomModal();
+      showToast(`Maintenance order sent for Room ${r.number}`);
+    }
+
+    function openMaintModal() { document.getElementById('maint-modal').classList.remove('hidden'); }
+    function submitNewMaint(ev) {
+      ev.preventDefault();
+      const num = Number(document.getElementById('nm-room').value);
+      const desc = document.getElementById('nm-desc').value.trim();
+      const prio = document.getElementById('nm-prio').value;
+      const r = rooms.find(x => x.number === num);
+      if (!r || !desc) return;
+      if (document.getElementById('nm-ooo').checked) r.status = 'OOO';
+      else if (document.getElementById('nm-oos').checked) r.status = 'OOS';
+
+      orders.unshift({
+        id: 'MNT-' + Date.now(), room: String(r.number), guestName: r.guestName || 'Maintenance',
+        department: 'maintenance', summary: desc, totalAmount: 0, isFree: true, priority: prio,
+        status: 'PENDING', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), createdAt: Date.now()
+      });
+      document.getElementById('maint-modal').classList.add('hidden');
+      ev.target.reset();
+      addLog('Maintenance', `Work order Room ${r.number}: ${desc}`);
+      saveAll(true); refreshUI();
+    }
+
+    function resolveMaint(id) {
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      o.status = 'COMPLETED';
+      const r = rooms.find(x => String(x.number) === String(o.room));
+      if (r && (r.status === 'OOO' || r.status === 'OOS')) {
+        r.status = 'VD'; r.checkedOut = true; r.rush = true;
+      }
+      addLog('Maintenance', `Resolved Room ${o.room} → VD`);
+      saveAll(true); refreshUI();
+      showToast(`Resolved Room ${o.room} → VD`);
+    }
+
+    function openFnbModal() { document.getElementById('fnb-modal').classList.remove('hidden'); }
+    function applyFnbPreset() {
+      const v = document.getElementById('nf-preset').value;
+      if (!v) return;
+      const [item, price] = v.split('|');
+      document.getElementById('nf-item').value = item;
+      document.getElementById('nf-price').value = price;
+    }
+    function submitNewFnb(ev) {
+      ev.preventDefault();
+      const num = Number(document.getElementById('nf-room').value);
+      const item = document.getElementById('nf-item').value.trim();
+      const qty = Math.max(1, Number(document.getElementById('nf-qty').value) || 1);
+      const price = Math.max(0, Number(document.getElementById('nf-price').value) || 0);
+      const r = rooms.find(x => x.number === num);
+      if (!r || !item) return;
+      const total = qty * price;
+      orders.unshift({
+        id: 'FNB-' + Date.now(), room: String(r.number), guestName: r.guestName || `Room ${r.number}`,
+        department: 'fnb', summary: `${qty}x ${item} ($${total.toFixed(2)})`, totalAmount: total, isFree: false,
+        status: 'PENDING', time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), createdAt: Date.now()
+      });
+      document.getElementById('fnb-modal').classList.add('hidden');
+      ev.target.reset();
+      addLog('F&B', `Room ${r.number} ordered ${qty}x ${item} ($${total.toFixed(2)})`);
+      saveAll(true); refreshUI();
+    }
+
+    function completeFnb(id) {
+      const o = orders.find(x => x.id === id);
+      if (!o) return;
+      o.status = 'COMPLETED';
+      addLog('F&B', `Completed Room ${o.room}: ${o.summary}`);
+      saveAll(true); refreshUI();
+    }
+
+    // =========================================================
+    // RENDERING DEPARTMENT PANELS & GM DASHBOARD
+    // =========================================================
+    function renderHkPanel() {
+      const list = orders.filter(o => o.department === 'housekeeping' && o.status !== 'COMPLETED');
+      document.getElementById('hk-badge').textContent = list.length;
+      const grid = document.getElementById('hk-orders-grid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-6 text-xs font-bold text-slate-400">No open housekeeping requests.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(o => `
+        <div class="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/40 flex flex-col justify-between gap-3 text-xs">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-extrabold text-sm">Room ${o.room} • ${o.guestName}</span>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white font-extrabold text-[10px]">$0.00</span>
+            </div>
+            <div class="font-extrabold text-emerald-950">${o.summary}</div>
+            <div class="text-[11px] text-slate-500">Status: <b>${o.status}</b> • ${o.time || ''}</div>
+          </div>
+          <button type="button" onclick="advanceHkOrder('${o.id}')" class="w-full py-2 rounded-xl bg-emerald-600 text-white font-extrabold cursor-pointer">
+            ${o.status === 'PENDING' ? '🚚 Start Delivering' : o.status === 'DELIVERING' ? '✅ Mark Delivered' : 'Archive'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderMaintPanel() {
+      const list = orders.filter(o => o.department === 'maintenance' && o.status !== 'COMPLETED');
+      const grid = document.getElementById('maint-orders-grid');
+      if (!list.length) {
+        grid.innerHTML = `<div class="col-span-full text-center py-6 text-xs font-bold text-slate-400">No open maintenance work orders.</div>`;
+        return;
+      }
+      grid.innerHTML = list.map(o => {
+        const r = rooms.find(x => String(x.number) === String(o.room));
+        return `
+          <div class="p-4 rounded-2xl border border-amber-200 bg-amber-50/40 flex flex-col justify-between gap-3 text-xs">
+            <div class="space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-extrabold text-sm">Room ${o.room} ${r ? `(${r.status})` : ''}</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white font-extrabold text-[10px]">${o.priority || 'URGENT'}</span>
+              </div>
+              <div class="font-extrabold text-slate-900">${o.summary}</div>
+            </div>
+            <button type="button" onclick="resolveMaint('${o.id}')" class="w-full py-2 rounded-xl bg-amber-600 text-white font-extrabold cursor-pointer">
+              ✅ Resolve (Release → VD)
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderFnbPanel() {
+      document.getElementById('fnb-rest-badge').textContent = alaCarteList.length;
+      const rg = document.getElementById('fnb-rest-grid');
+      rg.innerHTML = alaCarteList.length ? alaCarteList.map(a => `
+        <div class="bg-white p-3.5 rounded-xl border border-purple-200 text-xs space-y-1">
+          <div class="flex justify-between font-extrabold">
+            <span class="text-purple-950">Room ${a.room} • ${a.guestName}</span>
+            <span class="px-2 py-0.5 rounded-full bg-purple-100 text-purple-900">$${Number(a.amount || 0).toFixed(2)}</span>
+          </div>
+          <div class="font-extrabold text-slate-900">${a.restaurant}</div>
+          <div class="text-[11px] text-slate-500">${a.datetime} • ${a.guestsCount} guests</div>
+        </div>
+      `).join('') : `<div class="col-span-full bg-white p-4 rounded-xl text-center text-xs font-bold text-slate-400">No À la Carte reservations.</div>`;
+
+      const list = orders.filter(o => o.department === 'fnb' && o.status !== 'COMPLETED');
+      const og = document.getElementById('fnb-orders-grid');
+      og.innerHTML = list.length ? list.map(o => `
+        <div class="p-4 rounded-2xl border border-amber-200 bg-amber-50/40 flex flex-col justify-between gap-3 text-xs">
+          <div class="space-y-1">
+            <div class="flex justify-between">
+              <span class="font-extrabold text-sm">Room ${o.room} • ${o.guestName}</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-500 text-slate-950 font-extrabold">$${Number(o.totalAmount || 0).toFixed(2)}</span>
+            </div>
+            <div class="font-extrabold text-slate-900">${o.summary}</div>
+          </div>
+          <button type="button" onclick="completeFnb('${o.id}')" class="w-full py-2 rounded-xl bg-slate-900 text-white font-extrabold cursor-pointer">✅ Complete Order</button>
+        </div>
+      `).join('') : `<div class="col-span-full text-center py-6 text-xs font-bold text-slate-400">No open F&amp;B / VIP orders.</div>`;
+    }
+
+    function setGmFilter(f) {
+      gmFilter = f;
+      document.querySelectorAll('.gmf-btn').forEach(b => {
+        const cur = b.getAttribute('data-gmf') === f;
+        b.classList.toggle('ring-2', cur);
+        b.classList.toggle('ring-indigo-600', cur);
+      });
+      renderGmOrdersTable();
+    }
+
+    function renderGmDashboard() {
+      const occ = rooms.filter(r => r.status === 'OC' || r.status === 'OD');
+      const rev = rooms.reduce((s, r) => s + ((r.status === 'OC' || r.status === 'OD') ? getRoomFolio(r) : 0), 0);
+      document.getElementById('gm-occ-val').textContent = `${Math.round((occ.length / 300) * 100)}%`;
+      document.getElementById('gm-occ-sub').textContent = `${occ.length} / 300 Rooms`;
+      document.getElementById('gm-rev-val').textContent = `$${rev.toFixed(2)}`;
+      document.getElementById('gm-hk-val').textContent = orders.filter(o => o.department === 'housekeeping').length;
+      document.getElementById('gm-maint-val').textContent = orders.filter(o => o.department === 'maintenance' && o.status !== 'COMPLETED').length;
+
+      document.getElementById('gm-rest-badge').textContent = alaCarteList.length;
+      document.getElementById('gm-rest-table').innerHTML = alaCarteList.length ? `
+        <table class="w-full text-xs border-collapse">
+          <thead><tr class="bg-purple-100/80 text-purple-950 border-b border-purple-200">
+            <th class="p-2.5 text-start">Room</th><th class="p-2.5 text-start">Guest</th><th class="p-2.5 text-start">Restaurant</th>
+            <th class="p-2.5 text-start">Date</th><th class="p-2.5 text-start">Guests</th><th class="p-2.5 text-start">Amount</th>
+          </tr></thead>
+          <tbody class="divide-y divide-purple-100">${alaCarteList.map(a => `
+            <tr><td class="p-2.5 font-extrabold">${a.room}</td><td class="p-2.5">${a.guestName}</td>
+            <td class="p-2.5 font-extrabold text-purple-950">${a.restaurant}</td><td class="p-2.5">${a.datetime}</td>
+            <td class="p-2.5">${a.guestsCount}</td><td class="p-2.5 font-extrabold text-emerald-700">$${Number(a.amount || 0).toFixed(2)}</td></tr>
+          `).join('')}</tbody>
+        </table>` : `<div class="py-4 text-center text-xs font-bold text-slate-400">No À la Carte reservations yet.</div>`;
+
+      renderGmOrdersTable();
+
+      document.getElementById('gm-wings-list').innerHTML = WINGS.map(w => {
+        const wr = rooms.filter(r => r.wing === w.id);
+        return `<div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap justify-between gap-2 text-xs font-bold">
+          <span>${lang === 'ar' ? w.ar : w.en}</span>
+          <div class="flex gap-1.5">
+            <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900">VR: ${wr.filter(x => x.status === 'VR').length}</span>
+            <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-900">VD: ${wr.filter(x => x.status === 'VD').length}</span>
+            <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900">OCC: ${wr.filter(x => x.status === 'OC' || x.status === 'OD').length}</span>
+          </div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('gm-logs-list').innerHTML = logs.map(l => `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex justify-between gap-2">
+          <div><b class="text-indigo-700">[${l.dept}]</b> ${l.msg}</div>
+          <span class="text-[10px] text-slate-400 shrink-0">${l.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderGmOrdersTable() {
+      const rows = [
+        ...orders.map(o => ({
+          tag: o.department === 'housekeeping' ? 'HK' : o.department === 'fnb' ? 'FNB' : 'MAINT',
+          dept: o.department.toUpperCase(), room: o.room, guest: o.guestName,
+          summary: o.summary, amount: o.isFree ? '$0.00' : `$${Number(o.totalAmount || 0).toFixed(2)}`, status: o.status
+        })),
+        ...alaCarteList.map(a => ({
+          tag: 'ALACARTE', dept: 'À LA CARTE', room: a.room, guest: a.guestName,
+          summary: `${a.restaurant} (${a.guestsCount} guests)`, amount: `$${Number(a.amount || 0).toFixed(2)}`, status: a.status
+        }))
+      ];
+      const filtered = gmFilter === 'ALL' ? rows : rows.filter(x => x.tag === gmFilter);
+      document.getElementById('gm-orders-table').innerHTML = filtered.length ? `
+        <table class="w-full text-xs border-collapse">
+          <thead><tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+            <th class="p-2.5 text-start">Dept</th><th class="p-2.5 text-start">Room</th><th class="p-2.5 text-start">Guest</th>
+            <th class="p-2.5 text-start">Details</th><th class="p-2.5 text-start">Amount</th><th class="p-2.5 text-start">Status</th>
+          </tr></thead>
+          <tbody class="divide-y divide-slate-100">${filtered.map(r => `
+            <tr><td class="p-2.5 font-extrabold text-indigo-700">${r.dept}</td><td class="p-2.5 font-extrabold">${r.room}</td>
+            <td class="p-2.5">${r.guest}</td><td class="p-2.5 font-bold">${r.summary}</td>
+            <td class="p-2.5 font-extrabold text-emerald-700">${r.amount}</td><td class="p-2.5">${r.status}</td></tr>
+          `).join('')}</tbody>
+        </table>` : `<div class="py-4 text-center text-xs font-bold text-slate-400">No orders found.</div>`;
+    }
+
+    function refreshUI() {
+      updateCounters();
+      renderRoomsGrid();
+      document.getElementById('sec-gm').classList.toggle('hidden', activeDept !== 'gm');
+      document.getElementById('sec-housekeeping').classList.toggle('hidden', activeDept !== 'housekeeping' && activeDept !== 'gm');
+      document.getElementById('sec-maintenance').classList.toggle('hidden', activeDept !== 'maintenance' && activeDept !== 'gm');
+      document.getElementById('sec-fnb').classList.toggle('hidden', activeDept !== 'fnb' && activeDept !== 'gm');
+
+      if (activeDept === 'gm') renderGmDashboard();
+      if (activeDept === 'housekeeping' || activeDept === 'gm') renderHkPanel();
+      if (activeDept === 'maintenance' || activeDept === 'gm') renderMaintPanel();
+      if (activeDept === 'fnb' || activeDept === 'gm') renderFnbPanel();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function toggleLanguage() {
+      lang = lang === 'ar' ? 'en' : 'ar';
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.getElementById('login-lang-lbl').textContent = lang === 'ar' ? 'EN' : 'عربي';
+      document.getElementById('app-lang-lbl').textContent = lang === 'ar' ? 'EN' : 'عربي';
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (I18N[lang][k]) el.textContent = I18N[lang][k];
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        const k = el.getAttribute('data-i18n-placeholder');
+        if (I18N[lang][k]) el.placeholder = I18N[lang][k];
+      });
+      if (currentUser) { renderWingTabs(); refreshUI(); }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      const div = document.createElement('div');
+      div.className = 'bg-slate-900 text-white text-xs font-extrabold px-4 py-3 rounded-2xl shadow-xl border border-slate-700 transition-opacity duration-300';
+      div.textContent = msg;
+      box.appendChild(div);
+      setTimeout(() => { div.style.opacity = '0'; setTimeout(() => div.remove(), 300); }, 3000);
+    }
+
+    window.onload = function () {
+      loadLocalState();
+      if (window.lucide) lucide.createIcons();
+      pullFromCloud();
+      setInterval(pullFromCloud, 4000);
+    };
+  </script>
+</body>
+</html>
